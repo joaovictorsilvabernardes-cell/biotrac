@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Simulador — Programa Biotrac</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #F5F4F0;
+  --surface: #FFFFFF;
+  --surface2: #EEEDE8;
+  --border: rgba(0,0,0,0.11);
+  --border-strong: rgba(0,0,0,0.20);
+  --text: #1A1A18;
+  --muted: #6B6A65;
+  --faint: #9E9D98;
+  --green: #1D9E75;
+  --amber: #BA7517;
+  --purple: #534AB7;
+  --gray: #888780;
+  --r: 12px;
+  --rs: 8px;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  -webkit-text-size-adjust: 100%;
+}
+
+header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.pill {
+  background: var(--green);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  padding: 3px 9px;
+  border-radius: 100px;
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+header h1 { font-size: 14px; font-weight: 500; line-height: 1.3; }
+
+main {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 16px 12px 60px;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 16px;
+  margin-bottom: 12px;
+}
+
+.sec-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--faint);
+  margin-bottom: 14px;
+}
+
+/* FAIXAS */
+.faixas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.faixa {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--r);
+  padding: 12px;
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.2s;
+}
+.faixa::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: var(--fc);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.faixa.ativa { border-color: var(--fc); }
+.faixa.ativa::after { opacity: 1; }
+.faixa-badge {
+  display: inline-block;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 100px;
+  margin-bottom: 5px;
+}
+.faixa-range { font-size: 10px; color: var(--muted); margin-bottom: 5px; }
+.faixa-valor { font-size: 18px; font-weight: 600; line-height: 1; margin-bottom: 1px; }
+.faixa-unit { font-size: 10px; color: var(--faint); }
+
+/* INPUTS COM BOTOES */
+.input-bloco { margin-bottom: 16px; }
+.input-label { font-size: 12px; color: var(--muted); margin-bottom: 8px; display: block; }
+.input-row {
+  display: flex;
+  align-items: stretch;
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--rs);
+  overflow: hidden;
+  background: var(--surface);
+}
+.btn-step {
+  width: 56px;
+  min-height: 54px;
+  border: none;
+  background: var(--surface2);
+  color: var(--text);
+  font-size: 26px;
+  font-weight: 300;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  touch-action: manipulation;
+}
+.btn-step:active { background: #DDD; }
+.sep { width: 1px; background: var(--border); flex-shrink: 0; }
+.input-inner {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 6px;
+  min-width: 0;
+}
+.input-num {
+  width: 80px;
+  border: none;
+  background: transparent;
+  text-align: right;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text);
+  outline: none;
+  font-family: inherit;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.input-num::-webkit-inner-spin-button,
+.input-num::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.input-suffix { font-size: 13px; color: var(--muted); font-weight: 500; }
+
+/* COBERTURA */
+.cov-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 7px;
+}
+.cov-label { font-size: 12px; color: var(--muted); }
+.cov-pct { font-size: 18px; font-weight: 600; }
+.cov-track {
+  height: 8px;
+  background: var(--surface2);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.cov-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.25s ease, background 0.25s ease;
+}
+.cov-marks { display: flex; justify-content: space-between; margin-top: 4px; }
+.cov-mark { font-size: 9px; color: var(--faint); }
+
+.faixa-ind {
+  margin-top: 12px;
+  padding: 11px 14px;
+  border-radius: var(--rs);
+  font-size: 13px;
+  font-weight: 600;
+  transition: background 0.2s, color 0.2s;
+}
+
+/* RESULTADOS */
+.res-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+}
+.res-card {
+  background: var(--surface2);
+  border-radius: var(--rs);
+  padding: 11px 8px;
+}
+.res-label {
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  margin-bottom: 5px;
+}
+.res-val { font-size: 14px; font-weight: 600; line-height: 1.2; }
+.res-sub { font-size: 9px; color: var(--faint); margin-top: 3px; }
+
+/* EXEMPLOS */
+.ex-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ex-btn {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--rs);
+  padding: 11px 12px;
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: background 0.12s;
+}
+.ex-btn:active { background: #DDD; transform: scale(0.98); }
+.ex-nome { font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 2px; }
+.ex-det { font-size: 10px; color: var(--muted); }
+
+/* REGRAS */
+.rule {
+  display: flex;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.rule:last-child { border-bottom: none; padding-bottom: 0; }
+.rule:first-child { padding-top: 0; }
+.dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; margin-top: 5px; }
+.rule strong { color: var(--text); font-weight: 600; }
+
+footer { text-align: center; padding: 20px 12px 12px; font-size: 10px; color: var(--faint); }
+</style>
+</head>
+<body>
+
+<header>
+  <span class="pill">Yara</span>
+  <h1>Programa Biotrac · Simulador de Premiação</h1>
+</header>
+
+<main>
+
+  <p style="font-size:10px;color:var(--faint);text-transform:uppercase;letter-spacing:.07em;margin-bottom:10px;">Faixas de premiação</p>
+
+  <div class="faixas">
+    <div class="faixa" id="f0" style="--fc:#888780;">
+      <span class="faixa-badge" style="background:#F1EFE8;color:#888780;">Fora</span>
+      <div class="faixa-range">&lt; 40% cobertura</div>
+      <div class="faixa-valor" style="color:var(--faint);">R$ 0</div>
+      <div class="faixa-unit">por par</div>
+    </div>
+    <div class="faixa" id="f1" style="--fc:#BA7517;">
+      <span class="faixa-badge" style="background:#FAEEDA;color:#633806;">Bronze</span>
+      <div class="faixa-range">40% – 69%</div>
+      <div class="faixa-valor" style="color:#BA7517;">R$ 3,00</div>
+      <div class="faixa-unit">por par</div>
+    </div>
+    <div class="faixa" id="f2" style="--fc:#1D9E75;">
+      <span class="faixa-badge" style="background:#E1F5EE;color:#085041;">Prata</span>
+      <div class="faixa-range">70% – 99%</div>
+      <div class="faixa-valor" style="color:#1D9E75;">R$ 4,00</div>
+      <div class="faixa-unit">por par</div>
+    </div>
+    <div class="faixa" id="f3" style="--fc:#534AB7;">
+      <span class="faixa-badge" style="background:#EEEDFE;color:#26215C;">Ouro</span>
+      <div class="faixa-range">≥ 100%</div>
+      <div class="faixa-valor" style="color:#534AB7;">R$ 5,00</div>
+      <div class="faixa-unit">por par</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="sec-label">Simulador</div>
+
+    <div class="input-bloco">
+      <label class="input-label">YaraBasa vendido</label>
+      <div class="input-row">
+        <button class="btn-step" id="ton-menos" type="button">−</button>
+        <div class="sep"></div>
+        <div class="input-inner">
+          <input class="input-num" id="in-ton" type="number" inputmode="numeric" min="0" max="9999" value="1000">
+          <span class="input-suffix">ton</span>
+        </div>
+        <div class="sep"></div>
+        <button class="btn-step" id="ton-mais" type="button">+</button>
+      </div>
+    </div>
+
+    <div class="input-bloco">
+      <label class="input-label">Biotrac vendido</label>
+      <div class="input-row">
+        <button class="btn-step" id="bio-menos" type="button">−</button>
+        <div class="sep"></div>
+        <div class="input-inner">
+          <input class="input-num" id="in-bio" type="number" inputmode="numeric" min="0" max="9999" value="500">
+          <span class="input-suffix">L</span>
+        </div>
+        <div class="sep"></div>
+        <button class="btn-step" id="bio-mais" type="button">+</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="cov-header">
+        <span class="cov-label">Cobertura — L Biotrac ÷ ton YaraBasa</span>
+        <span class="cov-pct" id="v-cov">50%</span>
+      </div>
+      <div class="cov-track">
+        <div class="cov-fill" id="cov-bar" style="width:50%;background:#BA7517;"></div>
+      </div>
+      <div class="cov-marks">
+        <span class="cov-mark">0%</span>
+        <span class="cov-mark">40%</span>
+        <span class="cov-mark">70%</span>
+        <span class="cov-mark">100%+</span>
+      </div>
+    </div>
+
+    <div class="faixa-ind" id="faixa-ind" style="background:#FAEEDA;color:#633806;">
+      Faixa Bronze — R$ 3,00 por par
+    </div>
+
+    <div class="res-grid">
+      <div class="res-card">
+        <div class="res-label">Pares elegíveis</div>
+        <div class="res-val" id="r-pares">500</div>
+        <div class="res-sub">menor vol. (ton ou L)</div>
+      </div>
+      <div class="res-card">
+        <div class="res-label">Prêmio total</div>
+        <div class="res-val" id="r-premio">R$ 1.500</div>
+        <div class="res-sub" id="r-rate">@ R$ 3,00/par</div>
+      </div>
+      <div class="res-card">
+        <div class="res-label">Potencial Ouro</div>
+        <div class="res-val" id="r-gap" style="color:#534AB7;">+R$ 1.000</div>
+        <div class="res-sub">se atingir ≥ 100%</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="sec-label">Exemplos rápidos</div>
+    <div class="ex-grid">
+      <button class="ex-btn" id="ex1" type="button"><div class="ex-nome">Ouro — completo</div><div class="ex-det">1.000 ton + 1.000 L</div></button>
+      <button class="ex-btn" id="ex2" type="button"><div class="ex-nome">Prata — bom ritmo</div><div class="ex-det">1.000 ton + 700 L</div></button>
+      <button class="ex-btn" id="ex3" type="button"><div class="ex-nome">Bronze — parcial</div><div class="ex-det">1.000 ton + 500 L</div></button>
+      <button class="ex-btn" id="ex4" type="button"><div class="ex-nome">Fora do programa</div><div class="ex-det">800 ton + 200 L</div></button>
+      <button class="ex-btn" id="ex5" type="button"><div class="ex-nome">Top performer</div><div class="ex-det">2.000 ton + 1.800 L</div></button>
+      <button class="ex-btn" id="ex6" type="button"><div class="ex-nome">Consultor médio</div><div class="ex-det">500 ton + 150 L</div></button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="sec-label">Como funciona</div>
+    <div class="rule">
+      <div class="dot" style="background:var(--green);"></div>
+      <div><strong>O par é ton de YaraBasa + L de Biotrac.</strong> O prêmio é calculado sobre o menor dos dois volumes — quem vende mais fertilizante do que Biotrac só pontua até o limite do Biotrac.</div>
+    </div>
+    <div class="rule">
+      <div class="dot" style="background:var(--amber);"></div>
+      <div><strong>A cobertura define a faixa.</strong> Cobertura = L de Biotrac ÷ ton de YaraBasa. Abaixo de 40%, o consultor não entra no programa.</div>
+    </div>
+    <div class="rule">
+      <div class="dot" style="background:var(--purple);"></div>
+      <div><strong>O prêmio é adicional às comissões normais.</strong> Não substitui nenhuma remuneração existente — bônus exclusivo pelo par YaraBasa + Biotrac.</div>
+    </div>
+    <div class="rule">
+      <div class="dot" style="background:var(--gray);"></div>
+      <div><strong>Posicionamento padrão do Biotrac:</strong> 2 aplicações de 0,5 L/ha. Para soja, o alvo é 1 L por hectare atendido com YaraBasa.</div>
+    </div>
+  </div>
+
+</main>
+
+<footer>Syagri Agronegócio · Programa YaraBasa + Biotrac · Uso interno</footer>
+
+<script>
+(function() {
+  var FAIXAS = [
+    { id:'f0', min:0,   max:39,     rate:0, label:'Fora do programa — cobertura abaixo de 40%',  bg:'#F1EFE8', cor:'#5F5E5A', bar:'#B4B2A9' },
+    { id:'f1', min:40,  max:69,     rate:3, label:'Faixa Bronze — R$ 3,00 por par',               bg:'#FAEEDA', cor:'#633806', bar:'#BA7517' },
+    { id:'f2', min:70,  max:99,     rate:4, label:'Faixa Prata — R$ 4,00 por par',                bg:'#E1F5EE', cor:'#085041', bar:'#1D9E75' },
+    { id:'f3', min:100, max:999999, rate:5, label:'Faixa Ouro — R$ 5,00 por par · prêmio pleno',  bg:'#EEEDFE', cor:'#26215C', bar:'#534AB7' }
+  ];
+
+  function fmt(n) {
+    return Number(n).toLocaleString('pt-BR');
+  }
+
+  function getVal(id) {
+    var v = parseInt(document.getElementById(id).value, 10);
+    return isNaN(v) || v < 0 ? 0 : v;
+  }
+
+  function setVal(id, v) {
+    if (v < 0) v = 0;
+    if (v > 9999) v = 9999;
+    document.getElementById(id).value = v;
+  }
+
+  function getFaixa(cov) {
+    for (var i = 0; i < FAIXAS.length; i++) {
+      if (cov >= FAIXAS[i].min && cov <= FAIXAS[i].max) return FAIXAS[i];
+    }
+    return FAIXAS[0];
+  }
+
+  function update() {
+    var ton = getVal('in-ton');
+    var bio = getVal('in-bio');
+    var cov = ton > 0 ? Math.round((bio / ton) * 100) : 0;
+    var f = getFaixa(cov);
+    var pares = Math.min(ton, bio);
+    var premio = pares * f.rate;
+    var ouro = pares * 5;
+
+    document.getElementById('v-cov').textContent = cov + '%';
+
+    var bar = document.getElementById('cov-bar');
+    bar.style.width = (cov > 100 ? 100 : cov) + '%';
+    bar.style.background = f.bar;
+
+    var ind = document.getElementById('faixa-ind');
+    ind.textContent = f.label;
+    ind.style.background = f.bg;
+    ind.style.color = f.cor;
+
+    document.getElementById('r-pares').textContent = fmt(pares);
+    document.getElementById('r-premio').textContent = 'R$ ' + fmt(premio);
+    document.getElementById('r-rate').textContent = '@ R$ ' + f.rate.toFixed(2) + '/par';
+
+    var gap = document.getElementById('r-gap');
+    if (f.rate === 5) {
+      gap.textContent = 'Máximo';
+      gap.style.color = '#1D9E75';
+    } else {
+      gap.textContent = '+R$ ' + fmt(ouro - premio);
+      gap.style.color = '#534AB7';
+    }
+
+    for (var j = 0; j < FAIXAS.length; j++) {
+      var el = document.getElementById(FAIXAS[j].id);
+      if (FAIXAS[j].id === f.id) { el.classList.add('ativa'); }
+      else { el.classList.remove('ativa'); }
+    }
+  }
+
+  function setEx(ton, bio) {
+    setVal('in-ton', ton);
+    setVal('in-bio', bio);
+    update();
+    document.querySelector('.card').scrollIntoView({ behavior: 'smooth' });
+  }
+
+  // Botoes +/-
+  document.getElementById('ton-menos').addEventListener('click', function() { setVal('in-ton', getVal('in-ton') - 50); update(); });
+  document.getElementById('ton-mais').addEventListener('click',  function() { setVal('in-ton', getVal('in-ton') + 50); update(); });
+  document.getElementById('bio-menos').addEventListener('click', function() { setVal('in-bio', getVal('in-bio') - 50); update(); });
+  document.getElementById('bio-mais').addEventListener('click',  function() { setVal('in-bio', getVal('in-bio') + 50); update(); });
+
+  // Inputs diretos
+  document.getElementById('in-ton').addEventListener('input',  update);
+  document.getElementById('in-ton').addEventListener('change', update);
+  document.getElementById('in-bio').addEventListener('input',  update);
+  document.getElementById('in-bio').addEventListener('change', update);
+
+  // Exemplos
+  var exs = [[1000,1000],[1000,700],[1000,500],[800,200],[2000,1800],[500,150]];
+  for (var k = 1; k <= 6; k++) {
+    (function(idx) {
+      document.getElementById('ex' + idx).addEventListener('click', function() {
+        setEx(exs[idx-1][0], exs[idx-1][1]);
+      });
+    })(k);
+  }
+
+  update();
+})();
+</script>
+</body>
+</html>
